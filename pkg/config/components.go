@@ -130,6 +130,24 @@ func RenderAdapterTable(cols [][2]string) string {
 	)
 }
 
+func RenderPopup(title, content string) string {
+	return RenderTitledBox(title, content, Styles.PopupStyle)
+}
+
+func RenderMenuPopup(title string, options []string, cursor int) string {
+	innerWidth := max(Styles.PopupStyle.GetWidth()-8, 16)
+	var rows []string
+	for i, opt := range options {
+		label := Truncate(opt, innerWidth-2)
+		if cursor == i {
+			rows = append(rows, Styles.HighlightText.Width(innerWidth).Render(" "+label))
+		} else {
+			rows = append(rows, lipgloss.NewStyle().Width(innerWidth).Render(" "+label))
+		}
+	}
+	return RenderTitledBox(title, lipgloss.JoinVertical(lipgloss.Left, rows...), Styles.PopupStyle)
+}
+
 func RenderViewLayout(tableTitle, tableContent, adapterContent string, hints []string, adapterFocused bool, err error) string {
 	var segments []string
 

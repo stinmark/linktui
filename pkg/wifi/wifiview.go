@@ -1,10 +1,6 @@
 package wifi
 
-import (
-	"github.com/austinemk/linktui/pkg/config"
-
-	"charm.land/lipgloss/v2"
-)
+import "github.com/austinemk/linktui/pkg/config"
 
 func (m Model) View() string {
 	if !m.NMStatus {
@@ -48,25 +44,15 @@ func (m Model) adapterBlock() string {
 }
 
 func (m Model) PasswordBlock() string {
-		return config.Styles.PopupStyle.Render(
-		lipgloss.JoinVertical(lipgloss.Center, 
-	"password", string(m.PassInput.View()),
-	),)
+	return config.RenderPopup("Password", m.PassInput.View())
 }
 
 func (m Model) OptionsBlock() string {
-	options := []string{"autoconnect/off", "forget"}
-	var menuLines []string
-	/*menuLines = append(menuLines, lipgloss.NewStyle().Render(fmt.Sprintf("%s options", m.SelectedSaved.Name)))*/
-	for i, opt := range options {
-		if m.MenuCursor == i {
-			menuLines = append(menuLines, config.Styles.HighlightText.Render(opt))
-		} else {
-			menuLines = append(menuLines, opt)
-		}
+	autoLabel := "auto (off)"
+	if m.SelectedSaved.AutoConnect {
+		autoLabel = "auto (on)"
 	}
-	popup := config.Styles.PopupStyle.Render(lipgloss.JoinVertical(lipgloss.Center, menuLines...))
-	return popup
+	return config.RenderMenuPopup(m.SelectedSaved.Name, []string{autoLabel, "forget"}, m.MenuCursor)
 }
 
 func (m Model) hintsList() []string {

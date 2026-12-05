@@ -51,24 +51,7 @@ func (m Model) AdapterBlock() string {
 }
 
 func (m Model) ActionsMenuBlock() string {
-	var menuLines []string
-	//menuLines = append(menuLines, lipgloss.NewStyle().Bold(true).Render(fmt.Sprintf("%s Options Menu", m.SelectedDev.Name)), "")
-
-	for i, opt := range m.MenuOptions {
-		if m.MenuCursor == i {
-			menuLines = append(menuLines, config.Styles.HighlightText.Render(opt))
-		} else {
-			menuLines = append(menuLines, " "+opt+" ")
-		}
-	}
-
-	return config.Styles.PopupStyle.Render(
-		lipgloss.JoinVertical(
-			lipgloss.Center,
-			lipgloss.JoinVertical(lipgloss.Center, menuLines...),
-			config.Styles.Hints.Render("\n\n esc/backspace: back up/down: nav"),
-		),
-	)
+	return config.RenderMenuPopup(m.SelectedDev.Name, m.MenuOptions, m.MenuCursor)
 }
 
 func (m Model) hintsList() []string {

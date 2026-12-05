@@ -69,7 +69,7 @@ func InitStyles() {
 
 	// Banner titles
 	Styles.Title = lipgloss.NewStyle().
-		Foreground(lipgloss.Color(ColorAccent)).
+		Foreground(lipgloss.Color("5")).
 		Bold(true).
 		Padding(0, 1)
 

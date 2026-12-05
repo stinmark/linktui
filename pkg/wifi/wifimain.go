@@ -26,6 +26,7 @@ func New() Model {
 	t.Focus()
 
 	ti := textinput.New()
+	ti.Prompt = ""
 	ti.Placeholder = "Password"
 	ti.EchoMode = textinput.EchoPassword
 	ti.EchoCharacter = '*'

@@ -37,7 +37,6 @@ func (m Model) View() string {
 
 func (m Model) AddFormBlock() string {
 	var fLines []string
-	fLines = append(fLines, config.Styles.Heading.Render("Create WireGuard Interface Profile"))
 
 	fields := []struct {
 		id    FormField
@@ -81,19 +80,7 @@ func (m Model) OptionsPopupBlock() string {
 	if target.Active {
 		actLabel = "Deactivate Link"
 	}
-	options := []string{actLabel, "Delete Profile"}
-
-	var menuLines []string
-	menuLines = append(menuLines, fmt.Sprintf("── Actions: %s ──", target.Name))
-	for i, opt := range options {
-		if m.MenuCursor == i {
-			menuLines = append(menuLines, fmt.Sprintf(" > %s", opt))
-		} else {
-			menuLines = append(menuLines, fmt.Sprintf("   %s", opt))
-		}
-	}
-
-	return config.Styles.PopupStyle.Render(lipgloss.JoinVertical(lipgloss.Center, menuLines...))
+	return config.RenderMenuPopup(target.Name, []string{actLabel, "Delete Profile"}, m.MenuCursor)
 }
 
 func (m Model) IPInfoBlock() string {
