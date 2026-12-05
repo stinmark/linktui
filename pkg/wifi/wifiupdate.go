@@ -62,17 +62,17 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 func (m *Model) syncTableRows() {
 	var rows []table.Row
 
-	// 1. Sync table viewport width to latest ListWidth
-	m.Table.SetWidth(config.ContentWidth)
+	tableWidth := max(config.ContentWidth-4, 1)
+	m.Table.SetWidth(tableWidth)
 	m.Table.SetHeight(config.ContentHeight - 5)
-
 
 	if m.Scanning {
 		m.Table.SetRows(nil)
-		col1 := (config.ContentWidth * 2) / 45
-		col2 := (config.ContentWidth * 31) / 45
-		col3 := (config.ContentWidth * 5) /45
-		col4 := (config.ContentWidth * 2)/ 45
+		usable := max(tableWidth-8, 4)
+		col1 := 2
+		col3 := 5
+		col4 := 2
+		col2 := max(usable-col1-col3-col4, 4)
 
 		m.Table.SetColumns([]table.Column{
 			{Title: "", Width: col1},

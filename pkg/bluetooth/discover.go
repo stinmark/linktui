@@ -72,7 +72,9 @@ func FetchAllBlueZObjects() ([]Device, error) {
 			continue
 		}
 
-		dev := Device{}
+		dev := Device{
+			Battery: -1,
+		}
 
 		if addr, ok := props["Address"].Value().(string); ok {
 			dev.MAC = addr
@@ -106,6 +108,12 @@ func FetchAllBlueZObjects() ([]Device, error) {
 		}
 		if trusted, ok := props["Trusted"].Value().(bool); ok {
 			dev.Trusted = trusted
+		}
+
+		if battProps, hasBatt := interfaces["org.bluez.Battery1"]; hasBatt {
+			if pct, ok := battProps["Percentage"].Value().(byte); ok {
+				dev.Battery = int(pct)
+			}
 		}
 
 		_ = path

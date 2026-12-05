@@ -9,52 +9,153 @@ import (
 // RenderHeader draws the main app banner and menu selections
 func RenderHeader(activeTab int) string {
 	var figure string
-	if WindowWidth > 65 {
-	figure = `░█░░░▀█▀░█▀█░█░█░▀█▀░█░█░▀█▀
-░█░░░░█░░█░█░█▀▄░░█░░█░█░░█░
-░▀▀▀░▀▀▀░▀░▀░▀░▀░░▀░░▀▀▀░▀▀▀`
-} else if WindowWidth > 50 {
-	figure = ` ⡇  ⡇ ⡷⣸ ⣇⠜ ⢹⠁ ⡇⢸ ⡇
- ⠧⠤ ⠇ ⠇⠹ ⠇⠱ ⠸  ⠣⠜ ⠇`
-} else {
-	figure = ""
-}
+	if WindowWidth > SmallWidth {
+		figure = `ＬＩＮＫＴＵＩ`
+	}
 
 	title := Styles.Title.Render(figure)
 
+	tabNames := []string{"wifi", "bt", "vp"}
 	var tabs []string
-	if activeTab == 0 {
-		tabs = append(tabs, Styles.ActiveTab.Render("wifi"))
-	} else {
-		tabs = append(tabs, Styles.InactiveTab.Render("wifi"))
+	for i, name := range tabNames {
+		if activeTab == i {
+			tabs = append(tabs, Styles.ActiveTab.Render(name))
+		} else {
+			tabs = append(tabs, Styles.InactiveTab.Render(name))
+		}
 	}
 
-	if activeTab == 1 {
-		tabs = append(tabs, Styles.ActiveTab.Render("bluetooth"))
-	} else {
-		tabs = append(tabs, Styles.InactiveTab.Render("bluetooth"))
+	tabBox := Styles.TabsBox.Render("( " + strings.Join(tabs, " | ") + " )")
+	header := lipgloss.JoinHorizontal(lipgloss.Bottom, title, tabBox)
+
+	return lipgloss.NewStyle().
+		Width(max(WindowWidth-4, 20)).
+		Align(lipgloss.Center).
+		PaddingBottom(1).
+		Render(header)
+}
+
+func RenderHints(items []string, maxWidth int) string {
+	if !ShowHints || WindowWidth <= SmallWidth || len(items) == 0 || maxWidth <= 0 {
+		return ""
 	}
 
-	if activeTab == 2 {
-		tabs = append(tabs, Styles.ActiveTab.Render("vpn"))
-	} else {
-		tabs = append(tabs, Styles.InactiveTab.Render("vpn"))
+	const sep = " | "
+	var fit []string
+	used := 0
+
+	for _, item := range items {
+		itemLen := len([]rune(item))
+		needed := itemLen
+		if len(fit) > 0 {
+			needed += len(sep)
+		}
+		if used+needed > maxWidth {
+			break
+		}
+		fit = append(fit, item)
+		used += needed
 	}
 
-/*	spacing := " "
-	for i := 1; i < HeaderSpacing; i++ {
-		spacing = spacing + " "
+	if len(fit) == 0 {
+		return ""
 	}
-*/
-	// V2 Change: Horizontally align using layout position method
-	tabBox := Styles.TabsBox.Render(strings.Join(tabs, " | "))
 
-	// V2 Change: Vertically align layers using layout position method
+	return Styles.Hints.
+		Width(max(WindowWidth-4, 20)).
+		Align(lipgloss.Center).
+		Render(strings.Join(fit, sep))
+}
+
+func RenderTitledBox(title, content string, style lipgloss.Style) string {
+	box := style.Render(content)
+	if title == "" {
+		return box
+	}
+
+	lines := strings.SplitN(box, "\n", 2)
+	if len(lines) < 2 {
+		return box
+	}
+
+	boxWidth := lipgloss.Width(lines[0])
+	titleStr := Truncate(title, max(boxWidth-6, 1))
+	fillLen := boxWidth - 5 - lipgloss.Width(titleStr)
+	if fillLen < 1 {
+		return box
+	}
+
+	borderColor := style.GetBorderTopForeground()
+	borderStyle := lipgloss.NewStyle().Foreground(borderColor)
+	titleStyle := lipgloss.NewStyle().Foreground(lipgloss.Color(ColorAccent)).Bold(true)
+
+	top := borderStyle.Render("╭─ ") +
+		titleStyle.Render(titleStr) +
+		borderStyle.Render(" "+strings.Repeat("─", fillLen)+"╮")
+
+	return top + "\n" + lines[1]
+}
+
+func RenderAdapterTable(cols [][2]string) string {
+	if len(cols) == 0 {
+		return ""
+	}
+
+	innerWidth := max(WindowWidth-8, 1)
+	for len(cols) > 1 && innerWidth/len(cols) < 6 {
+		cols = cols[:len(cols)-1]
+	}
+
+	colWidth := max(innerWidth/len(cols), 1)
+	headerStyle := lipgloss.NewStyle().
+		Foreground(lipgloss.Color(ColorMuted)).
+		Bold(true).
+		Width(colWidth).
+		Align(lipgloss.Center)
+	valueStyle := Styles.AdapterInfo.
+		Width(colWidth).
+		Align(lipgloss.Center)
+
+	var headers, values []string
+	for _, col := range cols {
+		maxText := max(colWidth-1, 1)
+		headers = append(headers, headerStyle.Render(Truncate(col[0], maxText)))
+		values = append(values, valueStyle.Render(Truncate(col[1], maxText)))
+	}
+
 	return lipgloss.JoinVertical(
-		lipgloss.Center,
-		lipgloss.JoinHorizontal(lipgloss.Bottom, title, tabBox),
-		DividerBorder(),
+		lipgloss.Left,
+		lipgloss.JoinHorizontal(lipgloss.Top, headers...),
+		lipgloss.JoinHorizontal(lipgloss.Top, values...),
 	)
+}
+
+func RenderViewLayout(tableTitle, tableContent, adapterContent string, hints []string, adapterFocused bool, err error) string {
+	var segments []string
+
+	tableStyle := Styles.TableBox
+	adapterStyle := Styles.AdapterBox
+	if adapterFocused {
+		adapterStyle = adapterStyle.BorderForeground(lipgloss.Color(ColorAccent))
+	} else {
+		tableStyle = tableStyle.BorderForeground(lipgloss.Color(ColorAccent))
+	}
+
+	if tableContent != "" {
+		segments = append(segments, RenderTitledBox(tableTitle, tableContent, tableStyle))
+	}
+
+	if adapterContent != "" {
+		segments = append(segments, adapterStyle.Render(adapterContent))
+	}
+
+	if err != nil {
+		segments = append(segments, LogBlock(err.Error()))
+	} else if h := RenderHints(hints, ContentWidth); h != "" {
+		segments = append(segments, h)
+	}
+
+	return lipgloss.JoinVertical(lipgloss.Left, segments...)
 }
 
 func DividerBorder() string {

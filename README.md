@@ -51,33 +51,25 @@ sudo systemctl enable --now bluetooth
 
 ## Installation
 
-### AUR (Arch Linux)
-
-```sh
-# Using yay
-yay -S linktui
-
-# Using paru
-paru -S linktui
-
-# Manually
-git clone https://aur.archlinux.org/linktui.git
-cd linktui
-makepkg -si
-```
-
 ### GitHub Releases (pre-built binary)
 
 Download the latest binary from the [Releases page](https://github.com/stinmark/linktui/releases).
 
 ```sh
-# Download and install
 curl -Lo linktui https://github.com/stinmark/linktui/releases/latest/download/linktui-linux-amd64
 chmod +x linktui
 sudo mv linktui /usr/local/bin/
 ```
 
-###
+### Nix (Flakes)
+
+```sh
+# Run directly
+nix run github:stinmark/linktui
+
+# Install to profile
+nix profile install github:stinmark/linktui
+```
 
 ### Build from source
 
@@ -106,10 +98,10 @@ linktui --tab=vpn
 
 ### Keybindings
 
-`Tab` / `Shift+Tab` - Switch tabs.
+`Tab` / `Shift+Tab` - Switch tabs (`wifi | bt | vp`).
+`a` - Toggle focus between the table and adapter blocks.
 `j` / `k` / `arrows` - Navigate list up/down.
-`q` - Quit.
-`Ctrl+C` - Force quit
+`q` / `Ctrl+C` - Quit.
 
 **Wi-Fi tab**
 

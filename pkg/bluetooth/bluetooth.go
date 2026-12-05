@@ -22,6 +22,7 @@ type Device struct {
 	Paired    bool
 	Trusted   bool
 	Icon      string
+	Battery   int
 }
 
 type AdapterInfo struct {
@@ -64,7 +65,8 @@ type Model struct {
 	BluezStatus bool
 	Adapter     AdapterInfo
 	Devices     []Device
-	Table       table.Model
+	Table          table.Model
+	AdapterFocused bool
 	Cursor      int
 	MenuCursor  int
 	UIState     UIState

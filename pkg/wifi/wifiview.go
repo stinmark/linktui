@@ -1,8 +1,6 @@
 package wifi
 
 import (
-	"fmt"
-
 	"github.com/austinemk/linktui/pkg/config"
 
 	"charm.land/lipgloss/v2"
@@ -12,28 +10,14 @@ func (m Model) View() string {
 	if !m.NMStatus {
 		return config.Styles.LogBox.Render("NewtorkManager service is not responding. Ensure 'NewtorkManager' is installed and bluetooth is running")
 	}
-	// 1. Build the base background (table + adapter + hints + errors)
-	var bgSegments []string
 
+	title := "Saved Networks"
 	if m.Scanning {
-		bgSegments = append(bgSegments, m.ScanningBlock())
-	} else {
-		bgSegments = append(bgSegments, m.SavedBlock())
+		title = "Nearby Access Points"
 	}
 
-	bgSegments = append(bgSegments, m.adapterBlock())
+	background := config.RenderViewLayout(title, m.Table.View(), m.adapterBlock(), m.hintsList(), m.AdapterFocused, m.Err)
 
-	if(config.ShowHints && m.Err == nil && !(config.WindowWidth <= config.SmallWidth)){
-		bgSegments = append(bgSegments, m.HintsBlock())
-	}
-
-	if m.Err != nil {
-		bgSegments = append(bgSegments, config.LogBlock(m.Err.Error()))
-	}
-
-	background := lipgloss.JoinVertical(lipgloss.Left, bgSegments...)
-
-	// 2. Overlay popup on top of background (never appended to segments)
 	if m.UIState == StatePasswordInput {
 		return config.PlaceOverlay(background, m.PasswordBlock())
 	}
@@ -44,55 +28,23 @@ func (m Model) View() string {
 	return background
 }
 func (m Model) adapterBlock() string {
-	linkStat := false
+	power := map[bool]string{true: "on", false: "off"}[m.Adapter.Enabled]
+	status := "disconnected"
 	if m.Adapter.State == "Connected" {
-		linkStat = true
+		status = "connected"
 	}
+	scan := map[bool]string{true: "scanning", false: "idle"}[m.Scanning]
 
-	var lines []string
-
-	// Only include device info if window width is larger than SmallWidth (40)
+	cols := [][2]string{
+		{"INTERFACE", m.Adapter.Interface},
+		{"POWER", power},
+		{"STATUS", status},
+	}
 	if config.WindowWidth > config.SmallWidth {
-		lines = append(lines, fmt.Sprintf("%s", m.Adapter.Interface))
+		cols = append(cols, [2]string{"SCAN", scan})
 	}
 
-lines = append(lines, fmt.Sprintf(" %s", map[bool]string{true: "(󰤨 on);", false: "(󰤭 off);"}[m.Adapter.Enabled]))
-
-
-	lines = append(lines, fmt.Sprintf(" %s", map[bool]string{true: " connected;", false: " disconnected;"}[linkStat]))
-	
-	// Only include status info if window width is larger than SmallWidth (40)
-	if (config.WindowWidth > config.SmallWidth && m.Scanning) {
-		lines = append(lines, " scanning")
-	}
-
-	// Join items with padding so they stay legible in tight spaces
-	return config.Styles.AdapterInfo.Render(lipgloss.JoinHorizontal(lipgloss.Center, lines...))
-}
-
-func (m Model) ScanningBlock() string {
-	title := config.Styles.Heading.Render("Nearby Access Points")
-	table := m.Table.View()
-	return lipgloss.NewStyle().Render(
-		lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			table,
-		),
-	)
-}
-
-func (m Model) SavedBlock() string {
-	title := config.Styles.Heading.Render("󰆓 Saved networks")
-	table := m.Table.View()
-
-	return lipgloss.NewStyle().Render(
-		lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			table,
-		),
-	)
+	return config.RenderAdapterTable(cols)
 }
 
 func (m Model) PasswordBlock() string {
@@ -117,32 +69,24 @@ func (m Model) OptionsBlock() string {
 	return popup
 }
 
-func (m Model) HintsBlock() string {
-	actionsHints := ""
-
+func (m Model) hintsList() []string {
 	switch m.UIState {
 	case StatePasswordInput:
-		actionsHints = "esc: close | enter: submit"
+		return []string{"esc: close", "enter: submit"}
 	case StateSavedActionsMenu:
-		actionsHints = "j/k: nav | backspace: back"
-	case StateNormal:
-		actionsHints = "j/k: nav | p: power"
-		if m.Scanning {
-			actionsHints = actionsHints + " | enter: connect | s: scan off"
-		} else {
-			actionsHints = actionsHints + "| enter: options| s: scan"
+		return []string{"j/k: nav", "backspace: back"}
+	default:
+		if m.AdapterFocused {
+			scanHint := "s: scan"
+			if m.Scanning {
+				scanHint = "s: scan off"
+			}
+			return []string{"p: power", scanHint, "a: table"}
 		}
+		actionHint := "enter: options"
+		if m.Scanning {
+			actionHint = "enter: connect"
+		}
+		return []string{"j/k: nav", actionHint, "a: adapter"}
 	}
-
-	hints := actionsHints + " | q: quit"
-
-	if(config.WindowWidth <= config.SmallWidth) {
-		return ""
-	}
-
-	return lipgloss.JoinVertical(
-		lipgloss.Center,
-		config.DividerBorder(),
-		config.Truncate( config.Styles.Hints.Render(hints), config.ContentWidth),
-	)
 }

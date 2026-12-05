@@ -69,8 +69,9 @@ type Model struct {
 	Cancel context.CancelFunc
 
 	// Dynamic Layout Elements
-	Table     table.Model
-	PassInput textinput.Model
+	Table          table.Model
+	PassInput      textinput.Model
+	AdapterFocused bool
 
 	// Navigation & Component UI states
 	Cursor     int

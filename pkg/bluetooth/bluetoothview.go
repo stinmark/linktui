@@ -13,25 +13,12 @@ func (m Model) View() string {
 		return config.Styles.LogBox.Render("bluez service is not responding. Ensure 'bluez' is installed and bluetooth is running")
 	}
 
-	var segments []string
-
+	title := "Paired Devices"
 	if m.Scanning {
-		segments = append(segments, m.ScanningBlock())
-	} else {
-		segments = append(segments, m.SavedBlock())
+		title = "Discovered Devices"
 	}
 
-	segments = append(segments, m.AdapterBlock())
-
-	if(config.ShowHints && m.Err == nil && !(config.WindowWidth <= config.SmallWidth)){
-		segments = append(segments, m.HintsBlock())
-	}
-
-	if m.Err != nil {
-		segments = append(segments, config.LogBlock(m.Err.Error()))
-	}
-
-	background := lipgloss.JoinVertical(lipgloss.Left, segments...)
+	background := config.RenderViewLayout(title, m.Table.View(), m.AdapterBlock(), m.hintsList(), m.AdapterFocused, m.Err)
 
 	if m.UIState == StateActionsMenu {
 		return config.PlaceOverlay(background, m.ActionsMenuBlock())
@@ -43,39 +30,24 @@ func (m Model) View() string {
 	return background
 }
 
-// AdapterBlock for displaying adapter info
 func (m Model) AdapterBlock() string {
-	lines := []string{fmt.Sprintf("%s", map[bool]string{true: " on;", false: " off;"}[m.Adapter.Powered])}
-	if( config.WindowWidth > config.SmallWidth){
-	lines = append(lines, fmt.Sprintf(" %s", map[bool]string{true: " discoverable;", false: " hidden;"}[m.Adapter.Discoverable]))
-}
-if( config.WindowWidth > config.SmallWidth){
-	lines = append(lines, fmt.Sprintf(" %s", map[bool]string{true: " pairable;", false: " unpairable;"}[m.Adapter.Pairable]))
-}
+	power := map[bool]string{true: "on", false: "off"}[m.Adapter.Powered]
+	discoverable := map[bool]string{true: "yes", false: "no"}[m.Adapter.Discoverable]
+	pairable := map[bool]string{true: "yes", false: "no"}[m.Adapter.Pairable]
+	scan := map[bool]string{true: "discovering", false: "idle"}[m.Scanning]
 
- if m.Scanning {
-	 lines = append(lines, "discovering")
- }
+	cols := [][2]string{
+		{"POWER", power},
+	}
+	if config.WindowWidth > config.SmallWidth {
+		cols = append(cols,
+			[2]string{"DISCOVERABLE", discoverable},
+			[2]string{"PAIRABLE", pairable},
+			[2]string{"SCAN", scan},
+		)
+	}
 
-	return config.Truncate(config.Styles.AdapterInfo.Render(lipgloss.JoinHorizontal(lipgloss.Center, lines...)), config.ContentWidth)
-}
-
-func (m Model) ScanningBlock() string {
-	title := config.Styles.Heading.Render("Discovered devices")
-	table := m.Table.View()
-
-	return lipgloss.NewStyle().Render(
-		lipgloss.JoinVertical(lipgloss.Left, title, table),
-	)
-}
-
-func (m Model) SavedBlock() string {
-	title := config.Styles.Heading.Render("Paired Devices")
-	table := m.Table.View()
-
-	return lipgloss.NewStyle().Render(
-		lipgloss.JoinVertical(lipgloss.Left, title, table),
-	)
+	return config.RenderAdapterTable(cols)
 }
 
 func (m Model) ActionsMenuBlock() string {
@@ -99,25 +71,16 @@ func (m Model) ActionsMenuBlock() string {
 	)
 }
 
-func (m Model) HintsBlock() string {
-	actionsHints := ""
-
+func (m Model) hintsList() []string {
 	switch m.UIState {
 	case StateActionsMenu:
-		actionsHints = "j/k: nav | backspace: back "
-	case StateNormal:
-		actionsHints = "j/k:nav | p:power | d:discoverable | b:pairable | s:discover"
+		return []string{"j/k: nav", "backspace: back"}
+	default:
+		if m.AdapterFocused {
+			return []string{"p: power", "d: discoverable", "b: pairable", "s: discover", "a: table"}
+		}
+		return []string{"j/k: nav", "enter: actions", "a: adapter"}
 	}
-
-	if(config.WindowWidth <= config.SmallWidth) {
-		return  ""
-	}
-
-	return lipgloss.JoinVertical(
-		lipgloss.Center,
-		config.DividerBorder(),
-		config.Truncate(config.Styles.Hints.Render(actionsHints), config.ContentWidth),
-	)
 }
 
 // PasskeyPromptBlock builds a clean terminal layout block for the confirmation window

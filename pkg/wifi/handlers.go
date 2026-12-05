@@ -124,6 +124,9 @@ func (m Model) handleKeyInput(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 			return m, TriggerHardwareScanCmd()
 		}
 
+	case "a":
+		m.AdapterFocused = !m.AdapterFocused
+		return m, nil
 	case "p":
 		if !m.Scanning {
 			return m, TogglePowerCmd(!m.Adapter.Enabled)

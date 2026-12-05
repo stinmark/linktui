@@ -122,10 +122,15 @@ func (m Model) handleKeyPress(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		}
 		return m, tea.Batch(StopDiscoveryCmd(), LoadPairedDevicesCmd())
 
+	case "a":
+		m.AdapterFocused = !m.AdapterFocused
+		return m, nil
 	case "p":
-		if !m.Scanning {
-			return m, ToggleAdapterPropertyCmd("Powered", m.Adapter.Powered)
+		if m.Scanning {
+			m.Scanning = false
+			return m, tea.Batch(StopDiscoveryCmd(), ToggleAdapterPropertyCmd("Powered", m.Adapter.Powered))
 		}
+		return m, ToggleAdapterPropertyCmd("Powered", m.Adapter.Powered)
 
 	case "d":
 		return m, ToggleAdapterPropertyCmd("Discoverable", m.Adapter.Discoverable)

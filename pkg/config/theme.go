@@ -1,14 +1,14 @@
 package config
 
 import (
-	"math"
-
 	"charm.land/lipgloss/v2"
 )
 
 // CustomStyles aggregates the look and feel elements of netui
 type CustomStyles struct {
 	Container     lipgloss.Style
+	TableBox      lipgloss.Style
+	AdapterBox    lipgloss.Style
 	Title         lipgloss.Style
 	Heading       lipgloss.Style
 	LogBox        lipgloss.Style
@@ -34,7 +34,7 @@ var (
 	ColorAccent              = "6"
 	ColorMuted               = "8"
 	ColorHighlight           = "1"
-	ColorHighlightBackground = ""
+	ColorHighlightBackground = "8"
 	ColorPopupBackground     = ""
 	ColorLogBackground       = "#eba0ac"
 	ColorCursor              = "#3B82F6"
@@ -43,25 +43,29 @@ var (
 
 // InitStyles constructs the styles dynamically (Renamed from init)
 func InitStyles() {
-	// Base application boundaries
 	Styles.Container = lipgloss.NewStyle().
-		Italic(true).
 		Padding(0, 1).
-		Width(int(float64(WindowWidth))).
-		Height(int(float64(WindowHeight)))
+		Width(WindowWidth)
 
-		// Apply foreground if provided
 	if ColorForeground != "" {
-		Styles.Container = Styles.Container.Border(lipgloss.NormalBorder()).Foreground(lipgloss.Color(ColorForeground))
+		Styles.Container = Styles.Container.Foreground(lipgloss.Color(ColorForeground))
 	}
-	if ColorBorder != "" {
-		Styles.Container = Styles.Container.Border(lipgloss.NormalBorder()).BorderForeground(lipgloss.Color(ColorBorder))
-	}
-
-	// Apply background if provided (otherwise remains transparent)
 	if ColorBackground != "" {
 		Styles.Container = Styles.Container.Background(lipgloss.Color(ColorBackground))
 	}
+
+	boxWidth := max(WindowWidth-4, 1)
+	Styles.TableBox = lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(lipgloss.Color(ColorBorder)).
+		Padding(0, 1).
+		Width(boxWidth)
+
+	Styles.AdapterBox = lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(lipgloss.Color(ColorBorder)).
+		Padding(0, 1).
+		Width(boxWidth)
 
 	// Banner titles
 	Styles.Title = lipgloss.NewStyle().
@@ -94,26 +98,17 @@ func InitStyles() {
 		Foreground(lipgloss.Color(ColorMuted)).
 		Bold(true)
 
-	Styles.TabsBox = lipgloss.NewStyle().Padding(0, 1).
-		AlignHorizontal(lipgloss.Center).
-		Height(1).Border(lipgloss.NormalBorder()).
-		BorderBottom(true).BorderTop(true).BorderLeft(false).BorderRight(false).
-		BorderForeground(lipgloss.Color(ColorBorder))
+	Styles.TabsBox = lipgloss.NewStyle().
+		Padding(0, 1).
+		AlignHorizontal(lipgloss.Center)
 
 	// popup  structures
 	Styles.PopupStyle = lipgloss.NewStyle().
-		Border(lipgloss.NormalBorder()).
-		Padding(1).
-		Width(int(math.Floor(float64(ContentWidth)*0.8))).
-		Margin(0).
-		Height(ContentHeight /3).
-		AlignVertical(lipgloss.Center)
-
-	if ColorBorder != "" {
-		Styles.PopupStyle = Styles.PopupStyle.BorderForeground(lipgloss.Color(ColorBorder))
-	} else {
-		Styles.PopupStyle = Styles.PopupStyle.BorderForeground(lipgloss.Color("8"))
-	}
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(lipgloss.Color(ColorAccent)).
+		Padding(1, 3).
+		Width(min(max(ContentWidth-8, 24), 48)).
+		Align(lipgloss.Center, lipgloss.Center)
 
 	if ColorPopupBackground != "" {
 		Styles.PopupStyle = Styles.PopupStyle.Background(lipgloss.Color(ColorPopupBackground))

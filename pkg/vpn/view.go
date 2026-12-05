@@ -13,28 +13,20 @@ func (m Model) View() string {
 		return config.Styles.LogBox.Render("NewtorkManager service is not responding. Ensure 'NewtorkManager' is installed and bluetooth is running")
 	}
 
-	var segments []string
-
+	var tableTitle, table string
 	switch m.UIState {
 	case StateAddForm:
-		segments = append(segments, m.AddFormBlock())
+		tableTitle = "Add Tunnel"
+		table = m.AddFormBlock()
 	case StateImportFile:
-		segments = append(segments, m.ImportFileBlock())
+		tableTitle = "Import Config"
+		table = m.ImportFileBlock()
 	default:
-		segments = append(segments, m.TableBlock())
+		tableTitle = "WireGuard List"
+		table = m.Table.View()
 	}
 
-	segments = append(segments, m.IPInfoBlock())
-
-	if(config.ShowHints && m.Err == nil && !(config.WindowWidth <= config.SmallWidth)){
-			segments = append(segments, m.HintsBlock())
-	}
-
-	if m.Err != nil {
-		segments = append(segments, config.LogBlock(m.Err.Error()))
-	}
-
-	background := lipgloss.JoinVertical(lipgloss.Left, segments...)
+	background := config.RenderViewLayout(tableTitle, table, m.IPInfoBlock(), m.hintsList(), false, m.Err)
 
 	if m.UIState == StateActionsMenu && len(m.Tunnels) > 0 {
 		return config.PlaceOverlay(background, m.OptionsPopupBlock())
@@ -81,12 +73,7 @@ func (m Model) ImportFileBlock() string {
 	return lipgloss.JoinVertical(lipgloss.Left, iLines...)
 }
 
-func (m Model) TableBlock() string {
-	var sections []string
-	sections = append(sections, config.Styles.Heading.Render("WireGuard List"))
-	sections = append(sections, m.Table.View())
-	return lipgloss.JoinVertical(lipgloss.Left, sections...)
-}
+
 
 func (m Model) OptionsPopupBlock() string {
 	target := m.Tunnels[m.Table.Cursor()]
@@ -130,25 +117,15 @@ func (m Model) IPInfoBlock() string {
 	return config.Styles.AdapterInfo.Render(lipgloss.JoinHorizontal(lipgloss.Center, lines...))
 }
 
-func (m Model) HintsBlock() string {
-	actionsHints := ""
-
+func (m Model) hintsList() []string {
 	switch m.UIState {
 	case StateAddForm:
-		actionsHints = "esc: back |  | enter: submit"
+		return []string{"esc: back", "enter: submit"}
 	case StateActionsMenu:
-		actionsHints = "󰹹: nav | backspace: back "
+		return []string{"j/k: nav", "backspace: back"}
 	case StateImportFile:
-		actionsHints = "left/right: nav | backspace: back"
-	case StateNormal:
-		actionsHints = "n: new | i: import | enter: actions | p: IPinfo"
+		return []string{"left/right: nav", "backspace: back"}
+	default:
+		return []string{"n: new", "i: import", "enter: actions", "p: IPinfo"}
 	}
-
-	hints := actionsHints + " | q: quit"
-
-	return lipgloss.JoinVertical(
-		lipgloss.Center,
-		config.DividerBorder(),
-		config.Styles.Hints.Render(hints),
-	)
 }

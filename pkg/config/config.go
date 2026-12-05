@@ -1,6 +1,8 @@
 // Package config for app configurations
 package config
 
+import "strings"
+
 // Enforced window constraint thresholds
 var (
 	WindowWidth  = 75
@@ -12,9 +14,9 @@ var (
 )
 
 var (
-	MinWindowWidth = 20
-	MinWindowHeight = 15
-	MaxWindowWidth = 80
+	MinWindowWidth  = 32
+	MinWindowHeight = 14
+	MaxWindowWidth  = 80
 	MaxWindowHeight = 30
 )
 
@@ -54,11 +56,20 @@ func RecalculateDimensions() {
 }
 
 func Truncate(s string, max int) string {
+	if max <= 0 {
+		return ""
+	}
 	runes := []rune(s)
-
 	if len(runes) <= max {
 		return s
 	}
 
-	return string(runes[:max-3]) + "..."
+	for i := max; i > max/3; i-- {
+		switch runes[i-1] {
+		case ' ', '_', '-', '.':
+			return strings.TrimRight(string(runes[:i-1]), " _-.")
+		}
+	}
+
+	return string(runes[:max])
 }

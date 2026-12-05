@@ -1,6 +1,7 @@
 package bluetooth
 
 import (
+	"fmt"
 	"time"
 
 	"charm.land/bubbles/v2/table"
@@ -84,19 +85,21 @@ func (m *Model) syncTableRows() {
 	var rows []table.Row
 	m.Table.SetRows(nil)
 
-	// 1. Sync table viewport width to latest ListWidth
-	m.Table.SetWidth(config.ContentWidth)
-	m.Table.SetHeight(config.ContentHeight -5)
+	tableWidth := max(config.ContentWidth-4, 1)
+	m.Table.SetWidth(tableWidth)
+	m.Table.SetHeight(config.ContentHeight - 5)
 
-	// 2. Proportionately calculate column widths without remainder overflow
-	iconCol := (config.ContentWidth * 5) / 45
-	nameCol := (config.ContentWidth * 18) / 45
-	macCol := (config.ContentWidth * 17) / 45
+	usable := max(tableWidth-8, 4)
+	iconCol := 2
+	battCol := 5
+	macCol := min(17, max(usable/3, 6))
+	nameCol := max(usable-iconCol-macCol-battCol, 4)
 
 	m.Table.SetColumns([]table.Column{
 		{Title: "", Width: iconCol},
 		{Title: "", Width: nameCol},
 		{Title: "", Width: macCol},
+		{Title: "", Width: battCol},
 	})
 
 	for _, dev := range m.Devices {
@@ -105,10 +108,16 @@ func (m *Model) syncTableRows() {
 			statusIcon = ""
 		}
 
+		battery := ""
+		if dev.Battery >= 0 {
+			battery = fmt.Sprintf("%d%%", dev.Battery)
+		}
+
 		rows = append(rows, table.Row{
 			statusIcon,
 			dev.Name,
 			dev.MAC,
+			battery,
 		})
 	}
 
