@@ -15,7 +15,7 @@ func RenderHeader(activeTab int) string {
 
 	title := Styles.Title.Render(figure)
 
-	tabNames := []string{"wifi", "bt", "vp"}
+	tabNames := []string{"wifi", "bt", "vpn"}
 	var tabs []string
 	for i, name := range tabNames {
 		if activeTab == i {
